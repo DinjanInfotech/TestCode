@@ -14,6 +14,7 @@ import { TemplateSelector } from '../editor/TemplateSelector'
 import { Template } from '@/app/lib/templates'
 import { ResolvedPos } from '@tiptap/pm/model'
 import { useDocument } from '@/app/contexts/DocumentContext'
+import { debounce } from '@/app/lib/utils'
 import '../../styles/editor.scss'
 
 export interface DocumentHandle {
@@ -21,7 +22,11 @@ export interface DocumentHandle {
     redo: () => void
 }
 
-const Document = forwardRef<DocumentHandle>((props, ref) => {
+interface DocumentProps {
+    autoFocus?: boolean
+}
+
+const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false }, ref) => {
     const { title, setTitle } = useDocument()
     const [showWelcome, setShowWelcome] = useState(true)
     const [slashMenuOpen, setSlashMenuOpen] = useState(false)
@@ -51,6 +56,15 @@ const Document = forwardRef<DocumentHandle>((props, ref) => {
             },
         },
         onUpdate: ({ editor }) => {
+            // Debounced logging (400ms delay as per requirements)
+            const debouncedLog = debounce(() => {
+                console.log('HTML:', editor.getHTML())
+                console.log('JSON:', editor.getJSON())
+            }, 400)
+
+            debouncedLog()
+
+            // Check if user is typing to hide welcome screen
             const content = editor.getText()
             if (content.trim().length > 0 && showWelcome) {
                 setShowWelcome(false)
@@ -231,6 +245,15 @@ const Document = forwardRef<DocumentHandle>((props, ref) => {
         }
     }
 
+    // Auto-focus on mount when autoFocus is enabled
+    useEffect(() => {
+        if (autoFocus && editor && !showWelcome) {
+            setTimeout(() => {
+                editor.commands.focus()
+            }, 100)
+        }
+    }, [editor, autoFocus, showWelcome])
+
     // Sync editor focus with description input
     useEffect(() => {
         if (!showWelcome && editor) {
@@ -300,7 +323,7 @@ const Document = forwardRef<DocumentHandle>((props, ref) => {
                         >
                             <span className="text-[#C8C8D0]">{"Write, or '/' for commands"}</span>
                         </div>
-                        <div className='w-full px-[23px] mt-[30px]'>
+                        <div className='w-full mt-[30px]'>
                             <div className='px-[64px]'>
                                 <div className='px-[8px]'>
                                     <p className='w-[180px] h-[12px] font-inter font-medium text-[16px] leading-[20px] text-[#C8C8D0]'>AI Prompts & Shortcuts</p>
@@ -336,7 +359,7 @@ const Document = forwardRef<DocumentHandle>((props, ref) => {
                         </div>
                     </>
                 ) : (
-                    <div className='min-h-[200px]'>
+                    <div className='min-h-[200px]' role="textbox" aria-label="Document editor" tabIndex={-1}>
                         <EditorContent editor={editor} />
                     </div>
                 )}

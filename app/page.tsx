@@ -24,7 +24,7 @@ export default function Home() {
             <DraftHeader onUndo={handleUndo} onRedo={handleRedo} />
           </div>
           <div className='flex justify-center border border-solid h-[calc(100vh-45px-44px)] border-[#EAEAEC]'>
-            <div className='max-w-[900px] h-full'>
+            <div className='max-w-[900px] w-full h-full'>
               <Document ref={documentRef} />
             </div>
           </div>

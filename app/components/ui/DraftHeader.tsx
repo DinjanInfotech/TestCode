@@ -25,17 +25,17 @@ const DraftHeader: React.FC<DraftHeaderProps> = ({ onUndo, onRedo }) => {
   return (
     <>
         <div className='flex items-center justify-between w-full'>
-            <div className='flex items-center gap-[16px] pl-[10px] pr-[20px]'>
-              <button onClick={onUndo} className='cursor-pointer hover:opacity-70'>
-                <Undo />
-              </button>
-              <button onClick={onRedo} className='cursor-pointer hover:opacity-70'>
-                <Redo />
-              </button>
-            </div>
-            <div className='flex items-center flex-1 justify-center'>
-              {title || 'Untitled Doc'}
-            </div>
+          <div className='flex items-center gap-[16px] pl-[10px] pr-[20px]'>
+            <button onClick={onUndo} className='cursor-pointer hover:opacity-70'>
+              <Undo />
+            </button>
+            <button onClick={onRedo} className='cursor-pointer hover:opacity-70'>
+              <Redo />
+            </button>
+          </div>
+          <div className='flex items-center flex-1'>
+            {title || 'Untitled Doc'}
+          </div>
           <div className='flex items-center gap-[16px] pr-[10px]'>
             <button className='cursor-pointer hover:opacity-70'>
               <ThreeDotHorizontal />
