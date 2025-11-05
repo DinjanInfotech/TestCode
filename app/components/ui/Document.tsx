@@ -15,6 +15,7 @@ import { Template } from '@/app/lib/templates'
 import { ResolvedPos } from '@tiptap/pm/model'
 import { useDocument } from '@/app/contexts/DocumentContext'
 import { debounce } from '@/app/lib/utils'
+import mammoth from 'mammoth'
 import '../../styles/editor.scss'
 
 export interface DocumentHandle {
@@ -39,6 +40,12 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
     const fileInputRef = useRef<HTMLInputElement>(null)
     const descriptionInputRef = useRef<HTMLInputElement>(null)
 
+    // Store editor ref for debounced logging
+    const editorRef = useRef<ReturnType<typeof useEditor> | null>(null)
+
+    // Create debounced logging function once and reuse it
+    const debouncedLogRef = useRef<ReturnType<typeof debounce> | null>(null)
+
     const editor = useEditor({
         extensions: [
             StarterKit.configure({
@@ -59,13 +66,21 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
             },
         },
         onUpdate: ({ editor }) => {
-            // Debounced logging (400ms delay as per requirements)
-            const debouncedLog = debounce(() => {
-                console.log('HTML:', editor.getHTML())
-                console.log('JSON:', editor.getJSON())
-            }, 400)
+            // Store editor in ref for debounced logging
+            editorRef.current = editor
 
-            debouncedLog()
+            // Debounced logging (400ms delay as per requirements)
+            // Create debounced function only once and reuse it
+            if (!debouncedLogRef.current) {
+                debouncedLogRef.current = debounce(() => {
+                    if (editorRef.current) {
+                        console.log('HTML:', editorRef.current.getHTML())
+                        console.log('JSON:', editorRef.current.getJSON())
+                    }
+                }, 400)
+            }
+            // Call the debounced function - it will reset the timer on each call
+            debouncedLogRef.current()
 
             // Update undo/redo state
             if (onUndoRedoStateChange) {
@@ -231,7 +246,10 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
         if (!editor) return
         setShowWelcome(false)
         editor.commands.setContent(template.content)
-        setTimeout(() => editor.commands.focus('end'), 100)
+        // Focus at the end of the inserted template content
+        setTimeout(() => {
+            editor.commands.focus('end')
+        }, 150)
     }
 
     const handleImport = () => {
@@ -242,29 +260,90 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
         const file = event.target.files?.[0]
         if (!file || !editor) return
 
+        // Check file extension as fallback since MIME types can be unreliable
+        const fileName = file.name.toLowerCase()
+        const fileExtension = fileName.substring(fileName.lastIndexOf('.') + 1)
+        const allowedExtensions = ['txt', 'doc', 'docx']
+        
+        // Check both MIME type and file extension
         const allowedTypes = ['text/plain', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
-        if (!allowedTypes.includes(file.type)) {
-            alert('Please upload a .txt or .doc file')
+        const isValidType = allowedTypes.includes(file.type) || allowedExtensions.includes(fileExtension)
+        
+        if (!isValidType) {
+            alert('Please upload a .txt, .doc, or .docx file')
             return
         }
 
         try {
-            const text = await file.text()
-            editor.commands.setContent(`<p>${text.replace(/\n/g, '</p><p>')}</p>`)
-            setShowWelcome(false)
-            setTimeout(() => editor.commands.focus('end'), 100)
+            // Handle .txt files - can be read as text
+            if (fileExtension === 'txt' || file.type === 'text/plain') {
+                const text = await file.text()
+                editor.commands.setContent(`<p>${text.replace(/\n/g, '</p><p>')}</p>`)
+                setShowWelcome(false)
+                setTimeout(() => editor.commands.focus('end'), 150)
+            } 
+            // Handle .docx files - use mammoth.js to parse
+            else if (fileExtension === 'docx' || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+                try {
+                    // Read file as ArrayBuffer
+                    const arrayBuffer = await file.arrayBuffer()
+                    
+                    // Convert .docx to HTML using mammoth
+                    const result = await mammoth.convertToHtml({ arrayBuffer }, {
+                        styleMap: [
+                            "p[style-name='Heading 1'] => h1:fresh",
+                            "p[style-name='Heading 2'] => h2:fresh",
+                            "p[style-name='Heading 3'] => h3:fresh",
+                            "p[style-name='Heading 4'] => h4:fresh",
+                            "p[style-name='Heading 5'] => h5:fresh",
+                            "p[style-name='Heading 6'] => h6:fresh",
+                        ]
+                    })
+                    
+                    // Insert the HTML content into the editor
+                    editor.commands.setContent(result.value)
+                    
+                    // Show warnings if there are any conversion issues
+                    if (result.messages.length > 0) {
+                        console.warn('DOCX conversion warnings:', result.messages)
+                        // Optionally show user-friendly warning
+                        const hasErrors = result.messages.some((msg: { type: string }) => msg.type === 'error')
+                        if (hasErrors) {
+                            console.error('Some content may not have converted correctly')
+                        }
+                    }
+                    
+                    setShowWelcome(false)
+                    setTimeout(() => editor.commands.focus('end'), 150)
+                } catch (docxError) {
+                    console.error('Error converting .docx file:', docxError)
+                    alert(`Error converting .docx file: ${docxError instanceof Error ? docxError.message : 'Unknown error'}\n\nPlease ensure the file is a valid .docx file or try converting to .txt format.`)
+                }
+            }
+            // Handle .doc files (legacy binary format)
+            else if (fileExtension === 'doc' || file.type === 'application/msword') {
+                alert('Legacy .doc files (binary format) cannot be read directly in the browser.\n\nPlease convert your file:\n1. Open the .doc file in Microsoft Word or Google Docs\n2. Save/Export as .docx or .txt format\n3. Upload the converted file\n\nNote: .docx files are now supported and will be automatically converted.')
+            }
         } catch (error) {
             console.error('Error reading file:', error)
-            alert('Error reading file')
+            alert(`Error reading file: ${error instanceof Error ? error.message : 'Unknown error'}\n\nPlease ensure you are uploading a valid .txt file.`)
+        }
+        
+        // Reset file input to allow selecting the same file again
+        if (fileInputRef.current) {
+            fileInputRef.current.value = ''
         }
     }
 
     // Auto-focus on mount when autoFocus is enabled
+    // Also auto-focus when welcome screen disappears if autoFocus is enabled
     useEffect(() => {
         if (autoFocus && editor && !showWelcome) {
-            setTimeout(() => {
+            // Small delay to ensure editor is fully rendered
+            const timeout = setTimeout(() => {
                 editor.commands.focus()
-            }, 100)
+            }, 150)
+            return () => clearTimeout(timeout)
         }
     }, [editor, autoFocus, showWelcome])
 
