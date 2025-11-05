@@ -3,6 +3,19 @@
   padding: 0;
   min-height: 200px;
 
+  // Override Tailwind prose classes that remove list styles
+  &.prose {
+    ul:not([data-type="taskList"]),
+    ol {
+      list-style: revert !important;
+    }
+    
+    ul:not([data-type="taskList"]) li,
+    ol li {
+      display: list-item !important;
+    }
+  }
+
   h1 {
     font-size: 2rem;
     font-weight: 700;
@@ -29,12 +42,37 @@
     line-height: 1.75;
   }
 
-  ul,
+  // Bullet lists - ensure bullets are visible
+  ul:not([data-type="taskList"]) {
+    margin: 0.75rem 0;
+    padding-left: 2rem;
+    list-style-type: disc !important;
+    list-style-position: outside;
+
+    li {
+      margin: 0.25rem 0;
+      display: list-item !important;
+      list-style-type: disc !important;
+      padding-left: 0;
+    }
+  }
+
+  // Numbered lists - ensure numbers are visible
   ol {
     margin: 0.75rem 0;
     padding-left: 2rem;
+    list-style-type: decimal !important;
+    list-style-position: outside;
+
+    li {
+      margin: 0.25rem 0;
+      display: list-item !important;
+      list-style-type: decimal !important;
+      padding-left: 0;
+    }
   }
 
+  // General list item styling
   li {
     margin: 0.25rem 0;
   }
