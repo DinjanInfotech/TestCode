@@ -61,7 +61,7 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
         content: '',
         editorProps: {
             attributes: {
-                class: 'prose prose-lg focus:outline-none max-w-none px-[72px]',
+                class: 'prose prose-lg focus:outline-none max-w-none',
                 'data-placeholder': 'Write, or \'/\' for commands',
             },
         },
@@ -452,7 +452,7 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false,
                         </div>
                     </>
                 ) : (
-                    <div className='min-h-[200px]' role="textbox" aria-label="Document editor" tabIndex={-1}>
+                    <div className='w-full min-h-[200px] pl-[72px]' role="textbox" aria-label="Document editor" tabIndex={-1}>
                         <EditorContent editor={editor} />
                     </div>
                 )}
