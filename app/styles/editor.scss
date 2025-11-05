@@ -1,7 +1,7 @@
 .ProseMirror {
   outline: none;
-  padding: 1rem;
-  min-height: 400px;
+  padding: 0;
+  min-height: 200px;
 
   h1 {
     font-size: 2rem;
@@ -98,8 +98,14 @@
   p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     float: left;
-    color: #9ca3af;
+    color: #C8C8D0;
     pointer-events: none;
     height: 0;
+  }
+
+  &:empty:before {
+    content: attr(data-placeholder);
+    color: #C8C8D0;
+    pointer-events: none;
   }
 }
