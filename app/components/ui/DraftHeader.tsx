@@ -46,12 +46,15 @@ const DraftHeader: React.FC<DraftHeaderProps> = ({ onUndo, onRedo, canUndo = fal
           <div className='flex items-center flex-1'>
             {title || 'Untitled Doc'}
           </div>
-          <div className='flex items-center gap-[16px] pr-[10px]'>
+          <div className='flex items-center gap-[11px] pr-[10px]'>
             <button className='cursor-pointer hover:opacity-70'>
               <ThreeDotHorizontal />
             </button>
-            <div onClick={handlePinClick} className='cursor-pointer hover:opacity-70'>
-              {isPinned ? <PinYellow /> : <PinGray />}
+            <div 
+              onClick={handlePinClick} 
+              className='cursor-pointer hover:opacity-70 w-[34px] h-[34px] flex items-center justify-center'
+            >
+              {isPinned ? <PinYellow size={34} /> : <PinGray size={24} />}
             </div>
             <button className='cursor-pointer hover:opacity-70'>
               <ArrowMinimize />
