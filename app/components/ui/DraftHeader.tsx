@@ -12,9 +12,11 @@ import Redo from './icons/Redo'
 interface DraftHeaderProps {
   onUndo?: () => void
   onRedo?: () => void
+  canUndo?: boolean
+  canRedo?: boolean
 }
 
-const DraftHeader: React.FC<DraftHeaderProps> = ({ onUndo, onRedo }) => {
+const DraftHeader: React.FC<DraftHeaderProps> = ({ onUndo, onRedo, canUndo = false, canRedo = false }) => {
   const [isPinned, setIsPinned] = useState(false)
   const { title } = useDocument()
 
@@ -26,11 +28,19 @@ const DraftHeader: React.FC<DraftHeaderProps> = ({ onUndo, onRedo }) => {
     <>
         <div className='flex items-center justify-between w-full'>
           <div className='flex items-center gap-[16px] pl-[10px] pr-[20px]'>
-            <button onClick={onUndo} className='cursor-pointer hover:opacity-70'>
-              <Undo />
+            <button 
+              onClick={onUndo} 
+              disabled={!canUndo}
+              className={`cursor-pointer hover:opacity-70 ${!canUndo ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              <Undo color={canUndo ? '#292556' : '#E5E5E5'} />
             </button>
-            <button onClick={onRedo} className='cursor-pointer hover:opacity-70'>
-              <Redo />
+            <button 
+              onClick={onRedo} 
+              disabled={!canRedo}
+              className={`cursor-pointer hover:opacity-70 ${!canRedo ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              <Redo color={canRedo ? '#292556' : '#E5E5E5'} />
             </button>
           </div>
           <div className='flex items-center flex-1'>

@@ -20,13 +20,16 @@ import '../../styles/editor.scss'
 export interface DocumentHandle {
     undo: () => void
     redo: () => void
+    canUndo: () => boolean
+    canRedo: () => boolean
 }
 
 interface DocumentProps {
     autoFocus?: boolean
+    onUndoRedoStateChange?: (canUndo: boolean, canRedo: boolean) => void
 }
 
-const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false }, ref) => {
+const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false, onUndoRedoStateChange }, ref) => {
     const { title, setTitle } = useDocument()
     const [showWelcome, setShowWelcome] = useState(true)
     const [slashMenuOpen, setSlashMenuOpen] = useState(false)
@@ -63,6 +66,11 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false 
             }, 400)
 
             debouncedLog()
+
+            // Update undo/redo state
+            if (onUndoRedoStateChange) {
+                onUndoRedoStateChange(editor.can().undo(), editor.can().redo())
+            }
 
             // Check if user is typing to hide welcome screen
             const content = editor.getText()
@@ -141,7 +149,7 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false 
         setTitle(e.target.value)
     }
 
-    // Expose undo/redo methods to parent
+    // Expose undo/redo methods and state to parent
     useImperativeHandle(ref, () => ({
         undo: () => {
             if (editor) {
@@ -152,6 +160,12 @@ const Document = forwardRef<DocumentHandle, DocumentProps>(({ autoFocus = false 
             if (editor) {
                 editor.commands.redo()
             }
+        },
+        canUndo: () => {
+            return editor ? editor.can().undo() : false
+        },
+        canRedo: () => {
+            return editor ? editor.can().redo() : false
         },
     }))
 
